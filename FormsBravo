@@ -1,0 +1,309 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { Plus, Trash2, Printer, Download, Building2, CreditCard, User, Calculator } from 'lucide-react';
+
+const App = () => {
+  // Estado para os metadados do formulário
+  const [metadata, setMetadata] = useState({
+    unidade: '',
+    cnpjUnidade: '',
+    fornecedor: '',
+    cnpjFornecedor: '',
+    banco: '',
+    agencia: '',
+    conta: '',
+    chavePix: ''
+  });
+
+  // Estado para as linhas da tabela de pagamentos
+  const [items, setItems] = useState([
+    { id: crypto.randomUUID(), data: '', descricao: '', valor: 0 }
+  ]);
+
+  // Cálculo automático do total
+  const totalValue = useMemo(() => {
+    return items.reduce((acc, item) => acc + (Number(item.valor) || 0), 0);
+  }, [items]);
+
+  const handleMetadataChange = (e) => {
+    const { name, value } = e.target;
+    setMetadata(prev => ({ ...prev, [name]: value }));
+  };
+
+  const addItem = () => {
+    setItems(prev => [...prev, { id: crypto.randomUUID(), data: '', descricao: '', valor: 0 }]);
+  };
+
+  const removeItem = (id) => {
+    if (items.length > 1) {
+      setItems(prev => prev.filter(item => item.id !== id));
+    }
+  };
+
+  const updateItem = (id, field, value) => {
+    setItems(prev => prev.map(item => 
+      item.id === id ? { ...item, [field]: value } : item
+    ));
+  };
+
+  const formatCurrency = (val) => {
+    return new Intl.NumberFormat('pt-BR', {
+      style: 'currency',
+      currency: 'BRL'
+    }).format(val);
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-800 print:bg-white print:p-0">
+      <div className="max-w-4xl mx-auto bg-white shadow-xl rounded-xl overflow-hidden print:shadow-none print:rounded-none">
+        
+        {/* Header / Branding */}
+        <div className="bg-slate-900 text-white p-6 md:p-8 flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="text-center md:text-left">
+            <h1 className="text-2xl font-bold tracking-tight">SOLICITAÇÃO DE PAGAMENTO AVULSO</h1>
+            <p className="text-slate-400 text-sm mt-1 uppercase font-semibold">Grupo Bravo Empresarial</p>
+          </div>
+          <div className="flex gap-3 print:hidden">
+            <button 
+              onClick={handlePrint}
+              className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors font-medium shadow-sm"
+            >
+              <Printer size={18} /> Imprimir / PDF
+            </button>
+          </div>
+        </div>
+
+        <div className="p-6 md:p-8 space-y-8">
+          
+          {/* Dados da Unidade e Fornecedor */}
+          <section>
+            <div className="flex items-center gap-2 mb-4 text-blue-700 border-b pb-2">
+              <Building2 size={20} />
+              <h2 className="font-bold uppercase text-sm tracking-wider">Identificação</h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-500 uppercase">Unidade</label>
+                <input 
+                  type="text" 
+                  name="unidade"
+                  value={metadata.unidade}
+                  onChange={handleMetadataChange}
+                  placeholder="Nome da Unidade"
+                  className="w-full p-2 border border-slate-200 rounded focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-500 uppercase">CNPJ Unidade</label>
+                <input 
+                  type="text" 
+                  name="cnpjUnidade"
+                  value={metadata.cnpjUnidade}
+                  onChange={handleMetadataChange}
+                  placeholder="00.000.000/0000-00"
+                  className="w-full p-2 border border-slate-200 rounded focus:ring-2 focus:ring-blue-500 outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-500 uppercase">Fornecedor</label>
+                <input 
+                  type="text" 
+                  name="fornecedor"
+                  value={metadata.fornecedor}
+                  onChange={handleMetadataChange}
+                  placeholder="Nome do Fornecedor"
+                  className="w-full p-2 border border-slate-200 rounded focus:ring-2 focus:ring-blue-500 outline-none"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-slate-500 uppercase">CNPJ Fornecedor</label>
+                <input 
+                  type="text" 
+                  name="cnpjFornecedor"
+                  value={metadata.cnpjFornecedor}
+                  onChange={handleMetadataChange}
+                  placeholder="00.000.000/0000-00"
+                  className="w-full p-2 border border-slate-200 rounded focus:ring-2 focus:ring-blue-500 outline-none"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Tabela de Lançamentos */}
+          <section>
+            <div className="flex items-center justify-between mb-4 text-blue-700 border-b pb-2">
+              <div className="flex items-center gap-2">
+                <Calculator size={20} />
+                <h2 className="font-bold uppercase text-sm tracking-wider">Descrição dos Pagamentos</h2>
+              </div>
+              <button 
+                onClick={addItem}
+                className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 rounded-full hover:bg-emerald-100 transition-colors flex items-center gap-1 print:hidden"
+              >
+                <Plus size={14} /> Adicionar Linha
+              </button>
+            </div>
+            
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="bg-slate-50 border-b-2 border-slate-200 text-left">
+                    <th className="p-3 text-xs font-bold text-slate-600 uppercase w-32">Data</th>
+                    <th className="p-3 text-xs font-bold text-slate-600 uppercase">Descrição</th>
+                    <th className="p-3 text-xs font-bold text-slate-600 uppercase w-40">Valor (R$)</th>
+                    <th className="p-3 w-10 print:hidden"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item) => (
+                    <tr key={item.id} className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors">
+                      <td className="p-2">
+                        <input 
+                          type="date"
+                          value={item.data}
+                          onChange={(e) => updateItem(item.id, 'data', e.target.value)}
+                          className="w-full p-2 bg-transparent outline-none focus:bg-white focus:ring-1 focus:ring-blue-400 rounded"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <input 
+                          type="text"
+                          value={item.descricao}
+                          onChange={(e) => updateItem(item.id, 'descricao', e.target.value)}
+                          placeholder="Ex: Prestação de serviços..."
+                          className="w-full p-2 bg-transparent outline-none focus:bg-white focus:ring-1 focus:ring-blue-400 rounded"
+                        />
+                      </td>
+                      <td className="p-2">
+                        <input 
+                          type="number"
+                          value={item.valor}
+                          onChange={(e) => updateItem(item.id, 'valor', e.target.value)}
+                          placeholder="0,00"
+                          step="0.01"
+                          className="w-full p-2 bg-transparent outline-none focus:bg-white focus:ring-1 focus:ring-blue-400 rounded font-mono text-right"
+                        />
+                      </td>
+                      <td className="p-2 print:hidden text-center">
+                        <button 
+                          onClick={() => removeItem(item.id)}
+                          className="text-slate-300 hover:text-red-500 transition-colors p-1"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="bg-slate-900 text-white font-bold">
+                    <td colSpan="2" className="p-4 text-right uppercase text-xs tracking-widest">Valor Total</td>
+                    <td className="p-4 text-right font-mono text-lg">{formatCurrency(totalValue)}</td>
+                    <td className="print:hidden"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </section>
+
+          {/* Dados Bancários */}
+          <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-blue-700 border-b pb-2">
+                <CreditCard size={18} />
+                <h2 className="font-bold uppercase text-xs tracking-wider">Dados Bancários</h2>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2 space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Banco</label>
+                  <input 
+                    type="text" 
+                    name="banco"
+                    value={metadata.banco}
+                    onChange={handleMetadataChange}
+                    className="w-full p-2 border border-slate-100 rounded text-sm bg-slate-50"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Agência</label>
+                  <input 
+                    type="text" 
+                    name="agencia"
+                    value={metadata.agencia}
+                    onChange={handleMetadataChange}
+                    className="w-full p-2 border border-slate-100 rounded text-sm bg-slate-50"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-slate-500 uppercase">Conta com dígito</label>
+                  <input 
+                    type="text" 
+                    name="conta"
+                    value={metadata.conta}
+                    onChange={handleMetadataChange}
+                    className="w-full p-2 border border-slate-100 rounded text-sm bg-slate-50"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-blue-700 border-b pb-2">
+                <div className="w-5 h-5 bg-blue-700 text-white flex items-center justify-center rounded-sm text-[10px] font-black">X</div>
+                <h2 className="font-bold uppercase text-xs tracking-wider">Chave PIX</h2>
+              </div>
+              <div className="space-y-1 pt-2">
+                <label className="text-[10px] font-bold text-slate-500 uppercase">Informe a chave</label>
+                <input 
+                  type="text" 
+                  name="chavePix"
+                  value={metadata.chavePix}
+                  onChange={handleMetadataChange}
+                  placeholder="CPF, CNPJ, E-mail ou Aleatória"
+                  className="w-full p-3 border border-slate-100 rounded text-sm bg-slate-50 font-mono"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Assinaturas */}
+          <section className="pt-12 pb-8 grid grid-cols-1 md:grid-cols-2 gap-12">
+            <div className="text-center space-y-2">
+              <div className="border-t border-slate-400 pt-2 mx-8">
+                <p className="font-bold text-sm uppercase">Fornecedor</p>
+                <p className="text-slate-400 text-[10px]">Assinatura e Data</p>
+              </div>
+            </div>
+            <div className="text-center space-y-2">
+              <div className="border-t border-slate-400 pt-2 mx-8">
+                <p className="font-bold text-sm uppercase">Gerente da Unidade</p>
+                <p className="text-slate-400 text-[10px]">Assinatura e Data</p>
+              </div>
+            </div>
+          </section>
+
+        </div>
+        
+        {/* Footer info */}
+        <div className="bg-slate-50 p-4 text-center border-t border-slate-100">
+          <p className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">Documento Interno - Grupo Bravo Empresarial</p>
+        </div>
+      </div>
+
+      {/* Instruções print-only */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media print {
+          body { background: white; }
+          input { border: none !important; padding: 0 !important; }
+          input::placeholder { color: transparent; }
+          .no-print { display: none !important; }
+        }
+      `}} />
+    </div>
+  );
+};
+
+export default App;
